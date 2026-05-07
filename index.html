@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Física AR — Dos Cuerpos</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --A:#2563EB; --A2:rgba(37,99,235,0.15); --A3:#DBEAFE;
+  --B:#16A34A; --B2:rgba(22,163,74,0.15);  --B3:#DCFCE7;
+  --bg:#09090f; --glass:rgba(9,9,15,0.7); --border:rgba(255,255,255,0.1);
+  --text:#F1EDE6; --muted:rgba(241,237,230,0.45);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+  font-family:'Syne',sans-serif;color:var(--text);touch-action:none;}
+
+/* ── SPLASH ── */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);
+  display:flex;flex-direction:column;padding:1.4rem;overflow-y:auto;}
+#splash.off{display:none;}
+
+.logo{width:56px;height:56px;border-radius:50%;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  margin-bottom:1.2rem;animation:breathe 3s ease-in-out infinite;}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}50%{box-shadow:0 0 20px 4px rgba(37,99,235,0.2)}}
+h1{font-size:1.9rem;font-weight:800;letter-spacing:-.04em;line-height:1;}
+h1 em{font-style:normal;color:var(--A);}
+.sub{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.1em;margin:.5rem 0 1.4rem;}
+
+.sec{font-family:'DM Mono',monospace;font-size:.62rem;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);margin:10px 0 6px;}
+.seg{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:10px;padding:3px;gap:3px;margin-bottom:8px;}
+.seg-btn{flex:1;padding:7px;border:none;background:transparent;
+  color:var(--muted);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;
+  border-radius:8px;cursor:pointer;transition:all .2s;}
+.seg-btn.on-a{background:var(--A);color:#fff;}
+.seg-btn.on-b{background:var(--B);color:#fff;}
+
+.prow{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.prow label{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);min-width:56px;}
+.prow input[type=range]{flex:1;accent-color:var(--A);}
+.prow .pv{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--text);min-width:30px;text-align:right;}
+.prow.b-row input{accent-color:var(--B);}
+
+.btn{width:100%;padding:13px;border-radius:12px;border:1px solid var(--border);
+  background:transparent;color:var(--text);font-family:'Syne',sans-serif;
+  font-size:.9rem;font-weight:700;cursor:pointer;margin-top:7px;
+  display:flex;align-items:center;justify-content:center;gap:7px;transition:all .2s;}
+.btn:active{transform:scale(.97);}
+.btn.primary{background:var(--A);border-color:transparent;color:#fff;}
+.btn.secondary{background:rgba(255,255,255,.06);}
+
+/* ── AR VIEW ── */
+#ar{position:fixed;inset:0;z-index:10;display:none;}
+#ar.on{display:block;}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;}
+#cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+
+/* ── HUD ── */
+.hud{position:absolute;z-index:2;pointer-events:none;}
+.hud.top{top:0;left:0;right:0;
+  background:linear-gradient(to bottom,rgba(0,0,0,.65),transparent);
+  padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;pointer-events:all;}
+.hud.bottom{bottom:0;left:0;right:0;
+  background:linear-gradient(to top,rgba(0,0,0,.72),transparent);
+  padding:1rem;pointer-events:all;}
+
+.badge{font-family:'DM Mono',monospace;font-size:.62rem;padding:3px 10px;
+  border-radius:20px;letter-spacing:.06em;font-weight:500;}
+.badge-a{background:rgba(37,99,235,.25);border:1px solid rgba(37,99,235,.45);color:#93BBFD;}
+.badge-b{background:rgba(22,163,74,.2);border:1px solid rgba(22,163,74,.4);color:#86EFAC;}
+.badge-row{display:flex;gap:6px;}
+.xbtn{font-family:'DM Mono',monospace;font-size:.65rem;padding:5px 12px;
+  border-radius:20px;border:1px solid var(--border);background:rgba(0,0,0,.4);
+  color:var(--text);cursor:pointer;}
+
+.tap-hint{font-family:'DM Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.55);
+  text-align:center;margin-bottom:8px;letter-spacing:.04em;}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.stat{background:var(--glass);border:1px solid var(--border);border-radius:10px;
+  padding:7px 10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.sl{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em;}
+.sv{font-size:.95rem;font-weight:700;margin-top:1px;}
+.sv.ca{color:#93BBFD;} .sv.cb{color:#86EFAC;}
+
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.cbtn{padding:11px 6px;border-radius:10px;border:1px solid var(--border);
+  background:var(--glass);color:var(--text);font-family:'Syne',sans-serif;
+  font-size:.8rem;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:all .15s;}
+.cbtn:active{transform:scale(.95);}
+.cbtn.pa{background:rgba(37,99,235,.25);border-color:rgba(37,99,235,.5);color:#93BBFD;}
+.cbtn.pb{background:rgba(22,163,74,.2);border-color:rgba(22,163,74,.45);color:#86EFAC;}
+
+/* ── CHARTS PANEL ── */
+#charts-panel{position:absolute;bottom:0;left:0;right:0;z-index:3;
+  background:rgba(5,5,12,.92);border-top:1px solid var(--border);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transform:translateY(100%);transition:transform .3s ease;
+  max-height:65vh;overflow-y:auto;}
+#charts-panel.open{transform:translateY(0);}
+.panel-handle{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);}
+.panel-handle span{font-family:'DM Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.06em;}
+.panel-handle .chevron{color:var(--muted);font-size:.8rem;transition:transform .3s;}
+#charts-panel.open .chevron{transform:rotate(180deg);}
+.chart-wrap{padding:12px 14px;}
+.chart-title{font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+.chart-legend{display:flex;gap:12px;margin-bottom:6px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+.ch-box{position:relative;width:100%;height:110px;margin-bottom:12px;}
+</style>
+</head>
+<body>
+
+<!-- ── SPLASH ── -->
+<div id="splash">
+  <div class="logo">⚡</div>
+  <h1>Física <em>AR</em></h1>
+  <p class="sub">DOS CUERPOS · CÁMARA REAL</p>
+
+  <div class="sec">Cuerpo A <span style="color:var(--A)">●</span></div>
+  <div class="seg" id="seg-a">
+    <button class="seg-btn on-a" onclick="setMode('a','MRU',this)">MRU</button>
+    <button class="seg-btn" onclick="setMode('a','MRUA',this)">MRUA</button>
+  </div>
+  <div class="prow"><label>v₀ m/s</label><input type="range" min="1" max="20" value="6" id="av0" oninput="sv('av0','dav0')"><span class="pv" id="dav0">6</span></div>
+  <div class="prow" id="arow" style="display:none"><label>a m/s²</label><input type="range" min="-10" max="10" step=".5" value="3" id="aa" oninput="sv('aa','daa')"><span class="pv" id="daa">3</span></div>
+
+  <div class="sec" style="margin-top:10px;">Cuerpo B <span style="color:var(--B)">●</span></div>
+  <div class="seg" id="seg-b">
+    <button class="seg-btn" onclick="setMode('b','MRU',this)">MRU</button>
+    <button class="seg-btn on-b" onclick="setMode('b','MRUA',this)">MRUA</button>
+  </div>
+  <div class="prow b-row"><label>v₀ m/s</label><input type="range" min="1" max="20" value="2" id="bv0" oninput="sv('bv0','dbv0')"><span class="pv" id="dbv0">2</span></div>
+  <div class="prow b-row" id="brow"><label>a m/s²</label><input type="range" min="-10" max="10" step=".5" value="4" id="ba" oninput="sv('ba','dba')"><span class="pv" id="dba">4</span></div>
+
+  <button class="btn primary" onclick="startCam()">📷 Activar cámara AR</button>
+  <button class="btn secondary" onclick="startDark()" style="margin-top:6px;">🌑 Sin cámara</button>
+</div>
+
+<!-- ── AR SCENE ── -->
+<div id="ar">
+  <video id="vid" autoplay playsinline muted></video>
+  <canvas id="cv"></canvas>
+
+  <div class="hud top">
+    <div class="badge-row">
+      <span class="badge badge-a" id="lba">A · MRU</span>
+      <span class="badge badge-b" id="lbb">B · MRUA</span>
+    </div>
+    <button class="xbtn" onclick="exitAR()">✕ Salir</button>
+  </div>
+
+  <div class="hud bottom">
+    <p class="tap-hint" id="hint">Toca la escena para mover el cuerpo más cercano</p>
+    <div class="stats-grid">
+      <div class="stat"><div class="sl">A · posición</div><div class="sv ca" id="sax">0.0 m</div></div>
+      <div class="stat"><div class="sl">A · velocidad</div><div class="sv ca" id="sav">-- m/s</div></div>
+      <div class="stat"><div class="sl">B · posición</div><div class="sv cb" id="sbx">0.0 m</div></div>
+      <div class="stat"><div class="sl">B · velocidad</div><div class="sv cb" id="sbv">-- m/s</div></div>
+    </div>
+    <div class="ctrl">
+      <button class="cbtn pa" id="pbA" onclick="toggle('a')">▶ A iniciar</button>
+      <button class="cbtn pb" id="pbB" onclick="toggle('b')">▶ B iniciar</button>
+      <button class="cbtn" onclick="reset('a')">↺ Reset A</button>
+      <button class="cbtn" onclick="reset('b')">↺ Reset B</button>
+    </div>
+  </div>
+
+  <!-- Charts slide-up panel -->
+  <div id="charts-panel">
+    <div class="panel-handle" onclick="toggleCharts()">
+      <span>GRÁFICAS EN TIEMPO REAL</span>
+      <span class="chevron">▲</span>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4B91F7"></div>Cuerpo A</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#22C55E;border:1px dashed #22C55E"></div>Cuerpo B</div>
+      </div>
+      <div class="chart-title">Posición x(t) — metros</div>
+      <div class="ch-box"><canvas id="ch0" role="img" aria-label="Posición de los cuerpos A y B en el tiempo">Gráfica posición.</canvas></div>
+      <div class="chart-title">Velocidad v(t) — m/s</div>
+      <div class="ch-box"><canvas id="ch1" role="img" aria-label="Velocidad de los cuerpos A y B en el tiempo">Gráfica velocidad.</canvas></div>
+      <div class="chart-title">Aceleración a(t) — m/s²</div>
+      <div class="ch-box"><canvas id="ch2" role="img" aria-label="Aceleración de los cuerpos A y B en el tiempo">Gráfica aceleración.</canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MODES={a:'MRU',b:'MRUA'};
+const S={
+  a:{ox:0,oy:0,x:0,y:0,t:0,play:false,last:null,trail:[]},
+  b:{ox:0,oy:0,x:0,y:0,t:0,play:false,last:null,trail:[]}
+};
+let cv,ctx2,raf=null,charts=[],chartsOpen=false;
+const HLEN=80,SCALE=16;
+const hist={t:[],ax:[],av:[],aa:[],bx:[],bv:[],ba:[]};
+
+function sv(id,out){document.getElementById(out).textContent=document.getElementById(id).value;}
+function setMode(b,m,el){
+  MODES[b]=m;
+  const seg=document.getElementById('seg-'+b);
+  seg.querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('on-a','on-b'));
+  el.classList.add('on-'+b);
+  document.getElementById(b==='a'?'arow':'brow').style.display=m==='MRUA'?'flex':'none';
+  document.getElementById('lb'+b.toUpperCase()).textContent=b.toUpperCase()+' · '+m;
+}
+
+function params(b){
+  return{
+    v0:+document.getElementById(b+'v0').value,
+    a:MODES[b]==='MRUA'?+document.getElementById(b+'a').value:0
+  };
+}
+function phys(b,t){const{v0,a}=params(b);return{x:v0*t+.5*a*t*t,v:v0+a*t};}
+
+async function startCam(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const v=document.getElementById('vid');
+    v.srcObject=s;v.style.transform='none';await v.play();
+  }catch(e){document.getElementById('vid').style.background='#0d1122';}
+  launch();
+}
+function startDark(){document.getElementById('vid').style.background='#0a0a14';launch();}
+
+function launch(){
+  document.getElementById('splash').classList.add('off');
+  document.getElementById('ar').classList.add('on');
+  cv=document.getElementById('cv');
+  ctx2=cv.getContext('2d');
+  resize();
+  S.a.ox=Math.round(cv.width*.18); S.a.oy=Math.round(cv.height*.42);
+  S.b.ox=Math.round(cv.width*.18); S.b.oy=Math.round(cv.height*.62);
+  S.a.x=S.a.ox;S.a.y=S.a.oy;
+  S.b.x=S.b.ox;S.b.y=S.b.oy;
+  cv.addEventListener('touchstart',onTap,{passive:false});
+  cv.addEventListener('mousedown',onTap);
+  buildCharts();
+  raf=requestAnimationFrame(loop);
+}
+
+function onTap(e){
+  e.preventDefault();
+  if(chartsOpen)return;
+  const r=cv.getBoundingClientRect();
+  const sx=cv.width/r.width,sy=cv.height/r.height;
+  const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+  const cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+  const px=cx*sx,py=cy*sy;
+  const da=Math.hypot(px-S.a.x,py-S.a.y),db=Math.hypot(px-S.b.x,py-S.b.y);
+  const b=da<=db?'a':'b';
+  S[b].ox=px;S[b].oy=py;S[b].x=px;S[b].y=py;
+  S[b].trail=[];S[b].t=0;S[b].play=false;S[b].last=null;
+  document.getElementById('pb'+b.toUpperCase()).textContent='▶ '+b.toUpperCase()+' iniciar';
+}
+
+function toggle(b){
+  S[b].play=!S[b].play;
+  if(S[b].play)S[b].last=null;
+  document.getElementById('pb'+b.toUpperCase()).textContent=
+    S[b].play?('⏸ '+b.toUpperCase()+' pausar'):('▶ '+b.toUpperCase()+' continuar');
+}
+function reset(b){
+  S[b].play=false;S[b].t=0;S[b].last=null;
+  S[b].x=S[b].ox;S[b].y=S[b].oy;S[b].trail=[];
+  document.getElementById('pb'+b.toUpperCase()).textContent='▶ '+b.toUpperCase()+' iniciar';
+}
+
+function loop(ts){
+  raf=requestAnimationFrame(loop);
+  const W=cv.width,H=cv.height;
+  ctx2.clearRect(0,0,W,H);
+
+  // Perspective grid
+  drawGrid(W,H);
+
+  ['a','b'].forEach(b=>{
+    const s=S[b];
+    if(s.play){
+      if(s.last===null)s.last=ts;
+      const dt=Math.min((ts-s.last)/1000,.05);
+      s.last=ts;s.t+=dt;
+    }
+    const{x:xm,v}=phys(b,s.t);
+    s.x=s.ox+xm*SCALE;
+    if(s.play)s.trail.push({x:s.x,y:s.oy});
+    if(s.trail.length>250)s.trail.shift();
+    if(s.t>12){s.play=false;document.getElementById('pb'+b.toUpperCase()).textContent='▶ '+b.toUpperCase()+' reiniciar';}
+    drawBody(b,s.x,s.oy,v,xm,s.t,s.trail);
+  });
+
+  pushHist();refreshCharts();
+  const{x:ax,v:av}=phys('a',S.a.t);
+  const{x:bx,v:bv}=phys('b',S.b.t);
+  document.getElementById('sax').textContent=ax.toFixed(1)+' m';
+  document.getElementById('sav').textContent=av.toFixed(1)+' m/s';
+  document.getElementById('sbx').textContent=bx.toFixed(1)+' m';
+  document.getElementById('sbv').textContent=bv.toFixed(1)+' m/s';
+}
+
+function drawGrid(W,H){
+  const cx=W*.5,cy=H*.55,vpy=H*.12;
+  ctx2.save();ctx2.strokeStyle='rgba(79,145,247,0.13)';ctx2.lineWidth=.6;
+  for(let i=-14;i<=14;i++){
+    const gx=cx+i*(W/16);
+    ctx2.beginPath();ctx2.moveTo(cx+(gx-cx)*.08,vpy+(cy-vpy)*.08);ctx2.lineTo(gx,cy+H*.18);ctx2.stroke();
+  }
+  for(let j=0;j<=6;j++){
+    const t=j/6;const y2=vpy+(cy-vpy)*(t*.92+.08);const sp=(t*.92+.08)*14*(W/16);
+    ctx2.beginPath();ctx2.moveTo(cx-sp,y2);ctx2.lineTo(cx+sp,y2);ctx2.stroke();
+  }
+  ctx2.restore();
+}
+
+function drawBody(b,x,y,v,xm,t,trail){
+  const col=b==='a'?'37,99,235':'22,163,74';
+  const hex=b==='a'?'#2563EB':'#16A34A';
+  const r=13;
+  // Trail
+  for(let i=1;i<trail.length;i++){
+    const al=(i/trail.length)*.5;
+    ctx2.strokeStyle=`rgba(${col},${al})`;
+    ctx2.lineWidth=2;ctx2.lineCap='round';
+    ctx2.beginPath();ctx2.moveTo(trail[i-1].x,trail[i-1].y);ctx2.lineTo(trail[i].x,trail[i].y);
+    ctx2.stroke();
+  }
+  // Glow
+  ctx2.save();
+  const g=ctx2.createRadialGradient(x,y,0,x,y,r*2.2);
+  g.addColorStop(0,`rgba(${col},.2)`);g.addColorStop(1,'transparent');
+  ctx2.fillStyle=g;ctx2.beginPath();ctx2.arc(x,y,r*2.2,0,Math.PI*2);ctx2.fill();
+  // Shadow
+  ctx2.fillStyle=`rgba(${col},.15)`;
+  ctx2.beginPath();ctx2.ellipse(x,y+r+3,r*1.2,r*.35,0,0,Math.PI*2);ctx2.fill();
+  // Sphere gradient
+  const sg=ctx2.createRadialGradient(x-r*.3,y-r*.3,r*.05,x,y,r);
+  sg.addColorStop(0,b==='a'?'#93BBFD':'#86EFAC');
+  sg.addColorStop(.6,hex);sg.addColorStop(1,b==='a'?'#1D4ED8':'#15803D');
+  ctx2.fillStyle=sg;ctx2.beginPath();ctx2.arc(x,y,r,0,Math.PI*2);ctx2.fill();
+  // Shine
+  ctx2.fillStyle='rgba(255,255,255,.52)';
+  ctx2.beginPath();ctx2.arc(x-r*.3,y-r*.32,r*.25,0,Math.PI*2);ctx2.fill();
+  // Spin ring
+  ctx2.strokeStyle=`rgba(${col},.6)`;ctx2.lineWidth=1.5;
+  ctx2.beginPath();ctx2.arc(x,y,r+5,(Date.now()*.0015),(Date.now()*.0015)+Math.PI*1.5);ctx2.stroke();
+  ctx2.restore();
+  // Velocity arrow
+  const vd=v>=0?1:-1,vl=Math.min(Math.abs(v)*2.8,70);
+  if(Math.abs(v)>.05){
+    ctx2.save();ctx2.strokeStyle=hex;ctx2.fillStyle=hex;ctx2.lineWidth=2;
+    ctx2.beginPath();ctx2.moveTo(x+r*vd,y-1);ctx2.lineTo(x+r*vd+vl*vd,y-1);ctx2.stroke();
+    ctx2.beginPath();ctx2.moveTo(x+r*vd+vl*vd,y-1);
+    ctx2.lineTo(x+r*vd+vl*vd-7*vd,y-4);ctx2.lineTo(x+r*vd+vl*vd-7*vd,y+2);
+    ctx2.closePath();ctx2.fill();
+    ctx2.font='bold 10px DM Mono,monospace';ctx2.fillStyle=hex;
+    ctx2.fillText('v',(x+r*vd+x+r*vd+vl*vd)/2,y-6);
+    ctx2.restore();
+  }
+  // Acceleration arrow (MRUA)
+  if(MODES[b]==='MRUA'){
+    const{a}=params(b);
+    if(Math.abs(a)>.1){
+      const ad=a>=0?1:-1,al=Math.min(Math.abs(a)*3,50);
+      ctx2.save();ctx2.strokeStyle='rgba(250,204,21,.8)';ctx2.fillStyle='rgba(250,204,21,.8)';ctx2.lineWidth=1.5;
+      ctx2.beginPath();ctx2.moveTo(x,y+r+5);ctx2.lineTo(x+al*ad,y+r+5);ctx2.stroke();
+      ctx2.beginPath();ctx2.moveTo(x+al*ad,y+r+5);
+      ctx2.lineTo(x+al*ad-5*ad,y+r+1);ctx2.lineTo(x+al*ad-5*ad,y+r+9);
+      ctx2.closePath();ctx2.fill();
+      ctx2.font='bold 9px DM Mono,monospace';ctx2.fillStyle='rgba(250,204,21,.9)';
+      ctx2.fillText('a',x+al*ad/2-3,y+r+16);
+      ctx2.restore();
+    }
+  }
+  // Label
+  const lx=x+r+5,ly=y-r-5,lw=112,lh=44;
+  ctx2.save();
+  ctx2.fillStyle='rgba(0,0,0,.62)';
+  rr(ctx2,lx,ly-lh,lw,lh,6);ctx2.fill();
+  ctx2.strokeStyle=`rgba(${col},.3)`;ctx2.lineWidth=.5;ctx2.stroke();
+  ctx2.fillStyle=b==='a'?'#93BBFD':'#86EFAC';
+  ctx2.font='bold 12px DM Mono,monospace';
+  ctx2.fillText(`${b.toUpperCase()}  v=${v.toFixed(1)} m/s`,lx+5,ly-lh+15);
+  ctx2.fillStyle='rgba(241,237,230,.55)';ctx2.font='10px DM Mono,monospace';
+  ctx2.fillText(`x=${xm.toFixed(1)}m   t=${t.toFixed(1)}s`,lx+5,ly-lh+29);
+  ctx2.fillText(MODES[b],lx+5,ly-lh+41);
+  ctx2.restore();
+}
+
+function rr(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+}
+
+// ── HISTORY & CHARTS ──
+let lastH=0;
+function pushHist(){
+  const now=performance.now();if(now-lastH<200)return;lastH=now;
+  const ta=S.a.t,tb=S.b.t;
+  const{x:ax,v:av}=phys('a',ta),{x:bx,v:bv}=phys('b',tb);
+  const{a:aa}=params('a'),{a:ba}=params('b');
+  hist.t.push(+Math.max(ta,tb).toFixed(1));
+  hist.ax.push(+ax.toFixed(2));hist.av.push(+av.toFixed(2));hist.aa.push(+aa.toFixed(1));
+  hist.bx.push(+bx.toFixed(2));hist.bv.push(+bv.toFixed(2));hist.ba.push(+ba.toFixed(1));
+  if(hist.t.length>HLEN)['t','ax','av','aa','bx','bv','ba'].forEach(k=>hist[k].shift());
+}
+
+function buildCharts(){
+  const mk=(id,ya,yb)=>new Chart(document.getElementById(id),{type:'line',
+    data:{labels:hist.t,datasets:[
+      {label:'A',data:ya,borderColor:'#4B91F7',backgroundColor:'rgba(75,145,247,.08)',
+       borderWidth:1.5,pointRadius:0,fill:true,tension:.35},
+      {label:'B',data:yb,borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,.06)',
+       borderWidth:1.5,pointRadius:0,fill:true,tension:.35,borderDash:[5,3]}
+    ]},options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'rgba(255,255,255,.3)',font:{size:9},maxTicksLimit:5},
+           grid:{color:'rgba(255,255,255,.06)'}},
+        y:{ticks:{color:'rgba(255,255,255,.3)',font:{size:9},maxTicksLimit:4},
+           grid:{color:'rgba(255,255,255,.06)'}}
+      }}});
+  charts=[mk('ch0',hist.ax,hist.bx),mk('ch1',hist.av,hist.bv),mk('ch2',hist.aa,hist.ba)];
+}
+
+let lastC=0;
+function refreshCharts(){
+  const now=performance.now();if(now-lastC<250||!chartsOpen)return;lastC=now;
+  [[0,hist.ax,hist.bx],[1,hist.av,hist.bv],[2,hist.aa,hist.ba]].forEach(([i,da,db])=>{
+    charts[i].data.labels=hist.t;
+    charts[i].data.datasets[0].data=da;
+    charts[i].data.datasets[1].data=db;
+    charts[i].update('none');
+  });
+}
+
+function toggleCharts(){
+  chartsOpen=!chartsOpen;
+  document.getElementById('charts-panel').classList.toggle('open',chartsOpen);
+}
+
+function exitAR(){
+  cancelAnimationFrame(raf);
+  const vid=document.getElementById('vid');
+  if(vid.srcObject)vid.srcObject.getTracks().forEach(t=>t.stop());
+  document.getElementById('ar').classList.remove('on');
+  document.getElementById('splash').classList.remove('off');
+  charts.forEach(c=>c.destroy());charts=[];
+  chartsOpen=false;
+  document.getElementById('charts-panel').classList.remove('open');
+  ['a','b'].forEach(b=>{S[b].t=0;S[b].play=false;S[b].trail=[];});
+  ['t','ax','av','aa','bx','bv','ba'].forEach(k=>hist[k]=[]);
+}
+
+function resize(){
+  cv.width=window.innerWidth*(window.devicePixelRatio||1);
+  cv.height=window.innerHeight*(window.devicePixelRatio||1);
+  cv.style.width=window.innerWidth+'px';
+  cv.style.height=window.innerHeight+'px';
+  ctx2.scale(window.devicePixelRatio||1,window.devicePixelRatio||1);
+}
+window.addEventListener('resize',()=>{if(document.getElementById('ar').classList.contains('on'))resize();});
+</script>
+</body>
+</html>
